@@ -2,17 +2,26 @@
 // ---------- W03-P1: โหลดข้อมูลจากไฟล์ JSON ----------
 let equipments = [];
 
-function showMessage(text) {
+function showMessage(text, isError = false) {
   const message = document.createElement("p");
-  message.className = "message";
+  message.className = isError ? "message error" : "message";
   message.textContent = text;
   grid.replaceChildren(message);
 }
 
 async function loadEquipments() {
   showMessage("กํา ลังโหลด...");
-  const response = await fetch("data/equipment.json");
-  equipments = await response.json();
+  try {
+    const response = await fetch("data/equipment.json");
+    if (!response.ok) {
+      throw new Error(`โหลดข้อมูลไม่สํา เร็จ (HTTP ${response.status})`);
+    }
+    equipments = await response.json();
+    return true;
+  } catch (error) {
+    showMessage(error.message, true);
+    return false;
+  }
 }
 // ---------- P2: สร้างการ์ดจากข้อมูล ----------
 const grid = document.querySelector("#card-grid");
@@ -66,14 +75,13 @@ const categorySelect = document.querySelector("#category");
 const summary = document.querySelector("#summary");
 
 function fillCategories() {
-const categories = [...new Set(equipments.map((item) =>
-item.category))];
-categories.forEach((name) => {
-const option = document.createElement("option");
-option.value = name;
-option.textContent = name;
-categorySelect.append(option);
-});
+  const categories = [...new Set(equipments.map((item) => item.category))];
+  categories.forEach((name) => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    categorySelect.append(option);
+  });
 }
 
 function updateSummary(list) {
@@ -114,10 +122,11 @@ function loadStatus() {
 
 // ---------- เริ่มทํา งาน (ส่วนนี้อยู่ท้ายไฟล์เสมอ) ----------
 async function start() {
-await loadEquipments();
-loadStatus();
-fillCategories();
-applyFilters();
+  const ok = await loadEquipments();
+  if (!ok) return;
+  loadStatus();
+  fillCategories();
+  applyFilters();
 }
 
 start();
